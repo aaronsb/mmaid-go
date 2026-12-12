@@ -388,9 +388,11 @@ func selfPath(src *layout.NodePlacement) []Point {
 
 // drawPath converts a grid path to draw coordinates: the points of
 // drawPoints, each run moved to its gap lane, and straight runs joined.
-// lanes holds an offset per run of the points, or is nil.
-func drawPath(l *layout.GridLayout, path []Point, sides [2]AttachDir, ports [2]int, lanes []int) []Point {
-	pts := drawPoints(l, path, sides, ports)
+// lanes holds an offset per run of the points, or is nil. Each end snaps to
+// its node's actual border, which a content-fit box may sit inside the
+// node's full grid block.
+func drawPath(l *layout.GridLayout, path []Point, e *edgeEnds, lanes []int) []Point {
+	pts := drawPoints(l, path, e.sides, e.ports)
 	for i, off := range lanes {
 		if off == 0 || i+1 >= len(pts) {
 			continue
@@ -398,7 +400,34 @@ func drawPath(l *layout.GridLayout, path []Point, sides [2]AttachDir, ports [2]i
 		vertical := pts[i].Col == pts[i+1].Col
 		pts[i], pts[i+1] = shifted(pts, i, vertical, cross(pts[i], vertical)+off)
 	}
+	if len(pts) >= 2 {
+		m := len(pts) - 1
+		// A subgraph end keeps its grid attach cell: anchor() puts the
+		// border cell in line with it, and moving it would skew that arm.
+		if !e.src.Point && !e.src.Block {
+			snapBorder(&pts[0], e.sides[0], e.src.DrawX, e.src.DrawY, e.src.DrawWidth, e.src.DrawHeight)
+		}
+		if !e.tgt.Point && !e.tgt.Block {
+			snapBorder(&pts[m], e.sides[1], e.tgt.DrawX, e.tgt.DrawY, e.tgt.DrawWidth, e.tgt.DrawHeight)
+		}
+	}
 	return straighten(pts)
+}
+
+// snapBorder moves an end onto the border cell of the box the side faces,
+// keeping its coordinate along the side. A content-fit box sits inside its
+// grid block, so the grid centre of the attach cell can miss the border.
+func snapBorder(p *Point, side AttachDir, x, y, w, h int) {
+	switch side {
+	case AttachTop:
+		p.Row = y
+	case AttachBottom:
+		p.Row = y + h - 1
+	case AttachLeft:
+		p.Col = x
+	default:
+		p.Col = x + w - 1
+	}
 }
 
 // drawPoints converts a grid path to one draw point per turn. Each end sits
