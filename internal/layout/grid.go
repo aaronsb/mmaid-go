@@ -608,89 +608,11 @@ func expandGapsForEdgeLabels(g *graph.Graph, layout *GridLayout) {
 	}
 }
 
-// normalizeSizes normalizes node dimensions within the same layer, capped at a maximum.
-// Nodes at the same flow level (same layer) are normalized to the same
-// perpendicular dimension so side-by-side nodes look consistent.
-func normalizeSizes(g *graph.Graph, layout *GridLayout) {
-	direction := g.Direction.Normalized()
-
-	// Group placements by layer
-	layerGroups := make(map[int][]*NodePlacement)
-	for _, p := range layout.Placements {
-		var layerKey int
-		if direction.IsVertical() {
-			layerKey = p.Grid.Row // same row = same layer in TD
-		} else {
-			layerKey = p.Grid.Col // same col = same layer in LR
-		}
-		layerGroups[layerKey] = append(layerGroups[layerKey], p)
-	}
-
-	for _, placements := range layerGroups {
-		if len(placements) < 2 {
-			continue // single node in layer, nothing to normalize
-		}
-
-		if direction.IsVertical() {
-			// TD: normalize column widths within same layer
-			cols := make(map[int]bool)
-			for _, p := range placements {
-				cols[p.Grid.Col] = true
-			}
-			maxW := 0
-			for c := range cols {
-				w := 1
-				if v, ok := layout.ColWidths[c]; ok {
-					w = v
-				}
-				if w > maxW {
-					maxW = w
-				}
-			}
-			// Cap only: a column wider than the layer maximum shrinks to it,
-			// but no column is inflated to match the layer's widest node,
-			// so each box hugs its own content.
-			target := min(maxW, MaxNormalizedWidth)
-			for c := range cols {
-				cur := 1
-				if v, ok := layout.ColWidths[c]; ok {
-					cur = v
-				}
-				if cur > target {
-					layout.ColWidths[c] = target
-				}
-			}
-		} else {
-			// LR: normalize row heights within same layer
-			rows := make(map[int]bool)
-			for _, p := range placements {
-				rows[p.Grid.Row] = true
-			}
-			maxH := 0
-			for r := range rows {
-				h := 1
-				if v, ok := layout.RowHeights[r]; ok {
-					h = v
-				}
-				if h > maxH {
-					maxH = h
-				}
-			}
-			// Cap only: a row taller than the layer maximum shrinks to it,
-			// but no row is inflated to match the layer's tallest node.
-			target := min(maxH, MaxNormalizedHeight)
-			for r := range rows {
-				cur := 1
-				if v, ok := layout.RowHeights[r]; ok {
-					cur = v
-				}
-				if cur > target {
-					layout.RowHeights[r] = target
-				}
-			}
-		}
-	}
-}
+// normalizeSizes is retired: nodes sharing a layer used to be inflated to
+// the layer's widest node. Boxes now hug their own content instead
+// (computeDrawCoords), so a shared column keeps its widest node's width and
+// never shrinks below a label that would not fit.
+func normalizeSizes(g *graph.Graph, layout *GridLayout) {}
 
 // computeDrawCoords converts grid positions to drawing coordinates.
 func computeDrawCoords(layout *GridLayout) {
