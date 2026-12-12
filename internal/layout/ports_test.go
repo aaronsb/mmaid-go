@@ -48,22 +48,23 @@ func TestAssignPortsSpreadFromCentre(t *testing.T) {
 		p := l.Placements[id]
 		return p.DrawY + p.DrawHeight/2
 	}
-	// B is level with A and takes the centre; C sits below it.
+	// B is level with A and takes the centre; C sits below it. Ports spread
+	// two cells apart so their stubs do not stack into adjacent runs.
 	ports := l.AssignPorts([]PortRequest{
 		{Node: "A", Side: Right, Other: other("C")},
 		{Node: "A", Side: Right, Other: other("B")},
 	})
-	if want := []int{1, 0}; !equalInts(ports, want) {
+	if want := []int{2, 0}; !equalInts(ports, want) {
 		t.Errorf("ports %v, want %v", ports, want)
 	}
-	// With D as well the block would run 0..2 past the corner of a
-	// three-port side, so it slides to -1..1 in row order.
+	// With D as well the block would run 0..4 past the corner of a
+	// three-port side, so it slides to -2..2 in row order.
 	ports = l.AssignPorts([]PortRequest{
 		{Node: "A", Side: Right, Other: other("D")},
 		{Node: "A", Side: Right, Other: other("B")},
 		{Node: "A", Side: Right, Other: other("C")},
 	})
-	if want := []int{1, -1, 0}; !equalInts(ports, want) {
+	if want := []int{2, -2, 0}; !equalInts(ports, want) {
 		t.Errorf("ports %v, want %v", ports, want)
 	}
 }
@@ -73,14 +74,14 @@ func TestAssignPortsSlideInsideCorners(t *testing.T) {
 	a := l.Placements["A"]
 	_, hi := l.PortRange(a, Right)
 	far := a.DrawY + a.DrawHeight + 100
-	// Three ends all below the centre would want 0, 1, 2; the block
+	// Three ends all below the centre would want 0, 2, 4; the block
 	// slides so the last stays off the corner.
 	ports := l.AssignPorts([]PortRequest{
 		{Node: "A", Side: Right, Other: far},
 		{Node: "A", Side: Right, Other: far + 1},
 		{Node: "A", Side: Right, Other: far + 2},
 	})
-	if ports[2] != hi || ports[1] != hi-1 || ports[0] != hi-2 {
+	if ports[2] != hi || ports[1] != hi-2 || ports[0] != hi-4 {
 		t.Errorf("ports %v, want a block ending at %d", ports, hi)
 	}
 }

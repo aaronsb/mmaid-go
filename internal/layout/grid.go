@@ -70,7 +70,11 @@ type NodePlacement struct {
 	Block    bool
 	// Point marks a node that occupies one cell and draws nothing, which
 	// edges attach to at the cell itself.
-	Point      bool
+	Point bool
+	// ContentW and ContentH are the node's own label plus padding, the size
+	// its box hugs regardless of how wide its shared columns are.
+	ContentW   int
+	ContentH   int
 	DrawX      int
 	DrawY      int
 	DrawWidth  int
@@ -410,12 +414,13 @@ func computeSizes(
 			contentHeight = 1
 		}
 
-		// Ensure minimum sizes, and a cell per port on the busiest side
-		// (but not for point markers)
+		// Ensure minimum sizes, and room for the busiest side's ports spread
+		// 2 cells apart (but not for point markers)
 		if !isMarker {
-			contentWidth = max(contentWidth, 3, placement.PortCount[Top], placement.PortCount[Bottom])
-			contentHeight = max(contentHeight, 3, placement.PortCount[Left], placement.PortCount[Right])
+			contentWidth = max(contentWidth, 3, 2*placement.PortCount[Top]-1, 2*placement.PortCount[Bottom]-1)
+			contentHeight = max(contentHeight, 3, 2*placement.PortCount[Left]-1, 2*placement.PortCount[Right]-1)
 		}
+		placement.ContentW, placement.ContentH = contentWidth, contentHeight
 
 		col := placement.Grid.Col
 		row := placement.Grid.Row
@@ -707,6 +712,21 @@ func computeDrawCoords(layout *GridLayout) {
 				h += rh
 			} else {
 				h += 1
+			}
+		}
+		// Nodes sharing grid columns share their widths; each box still hugs
+		// its own content, centred in the shared block. The side centre stays
+		// put, so ports and attach cells line up with the narrower border.
+		if !placement.Point && placement.ContentW > 0 {
+			if cw := min(placement.ContentW+2, w); cw < w {
+				x += (w - cw) / 2
+				w = cw
+			}
+		}
+		if !placement.Point && placement.ContentH > 0 {
+			if ch := min(placement.ContentH+2, h); ch < h {
+				y += (h - ch) / 2
+				h = ch
 			}
 		}
 		placement.DrawX = x
