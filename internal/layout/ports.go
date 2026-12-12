@@ -204,16 +204,20 @@ func (l *GridLayout) AssignPortsWith(reqs []PortRequest, placement func(node str
 
 		lo, hi := l.PortRange(p, k.side)
 		n := len(idx)
+		// Ports spread 2 cells apart so their stubs never stack into
+		// adjacent runs; one apart only when the side is too short.
+		step := 1
+		if hi-lo+1 >= 2*n-1 {
+			step = 2
+		}
 		shift := 0
-		if n <= hi-lo+1 {
-			if -nearest < lo {
-				shift = lo + nearest
-			} else if n-1-nearest > hi {
-				shift = hi - (n - 1 - nearest)
-			}
+		if -nearest*step < lo {
+			shift = lo + nearest*step
+		} else if (n-1-nearest)*step > hi {
+			shift = hi - (n-1-nearest)*step
 		}
 		for i, ri := range idx {
-			off := i - nearest + shift
+			off := (i-nearest)*step + shift
 			if off < lo || off > hi {
 				off = 0
 			}
