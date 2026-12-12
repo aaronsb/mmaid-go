@@ -5,11 +5,11 @@ import (
 	"os"
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/graph"
-	"github.com/aaronsb/mmaid-go/internal/layout"
-	"github.com/aaronsb/mmaid-go/internal/routing"
-	"github.com/aaronsb/mmaid-go/internal/textwidth"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/layout"
+	"github.com/alecuba16/mmaid-go/internal/routing"
+	"github.com/alecuba16/mmaid-go/internal/textwidth"
 )
 
 // graphFillPercent is the fraction of terminal width used for graph layouts.

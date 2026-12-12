@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
 )
 
 // Helpers shared by the parsers that target the flowchart engine

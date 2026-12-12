@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
 )
 
 // Skipped, against ishikawa.jison and ishikawaDb.ts at mermaid fe0e2375:

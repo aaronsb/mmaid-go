@@ -4,10 +4,10 @@ import (
 	"os"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/graph"
-	"github.com/aaronsb/mmaid-go/internal/layout"
-	"github.com/aaronsb/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/layout"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
 )
 
 // TestBoundaryCrossingsAreTees renders the C4 and use case fixtures, whose

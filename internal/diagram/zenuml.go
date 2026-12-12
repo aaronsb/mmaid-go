@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
 )
 
 // Read, against https://mermaid.js.org/syntax/zenuml.html and the ZenUML

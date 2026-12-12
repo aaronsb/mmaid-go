@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/textwidth"
+	"github.com/alecuba16/mmaid-go/internal/textwidth"
 )
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

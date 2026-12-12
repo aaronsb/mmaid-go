@@ -36,7 +36,7 @@ cat <<'BANNER'
 
   ┌─────────────────────────────────────────────┐
   │  mmaid — Mermaid diagrams as terminal art   │
-  │  https://github.com/aaronsb/mmaid-go        │
+  │  https://github.com/alecuba16/mmaid-go        │
   └─────────────────────────────────────────────┘
 
 BANNER

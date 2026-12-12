@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
 )
 
 // parseArch parses a source with the header and indentation the fixtures use

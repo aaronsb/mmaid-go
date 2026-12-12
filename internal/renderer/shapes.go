@@ -3,9 +3,9 @@ package renderer
 import (
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/graph"
-	"github.com/aaronsb/mmaid-go/internal/textwidth"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/textwidth"
 )
 
 // drawLabel centers multi-line text inside a shape region.

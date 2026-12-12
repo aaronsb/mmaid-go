@@ -3,7 +3,7 @@ package layout
 import (
 	"sort"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
 )
 
 // Side is a side of a node an edge attaches to.

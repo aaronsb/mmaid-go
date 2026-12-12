@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/config"
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/config"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
 )
 
 func reader(s string) *bufio.Reader { return bufio.NewReader(strings.NewReader(s)) }

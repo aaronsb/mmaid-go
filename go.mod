@@ -1,3 +1,3 @@
-module github.com/aaronsb/mmaid-go
+module github.com/alecuba16/mmaid-go
 
 go 1.23

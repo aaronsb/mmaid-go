@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
 )
 
 // laneVertex is one vertex of the lane scope: a node its lane holds

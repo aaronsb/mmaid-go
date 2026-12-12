@@ -15,13 +15,13 @@ import (
 	"strconv"
 	"strings"
 
-	mmaid "github.com/aaronsb/mmaid-go"
-	"github.com/aaronsb/mmaid-go/internal/cells"
-	"github.com/aaronsb/mmaid-go/internal/diagram"
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/ingest"
-	"github.com/aaronsb/mmaid-go/internal/renderer"
-	"github.com/aaronsb/mmaid-go/internal/textwidth"
+	mmaid "github.com/alecuba16/mmaid-go"
+	"github.com/alecuba16/mmaid-go/internal/cells"
+	"github.com/alecuba16/mmaid-go/internal/diagram"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/ingest"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/textwidth"
 )
 
 const version = "0.6.1"

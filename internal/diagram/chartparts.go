@@ -5,9 +5,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/renderer"
-	"github.com/aaronsb/mmaid-go/internal/textwidth"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/textwidth"
 )
 
 // warnf tells the user on stderr what a renderer did with input it could not

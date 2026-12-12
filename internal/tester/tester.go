@@ -14,10 +14,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/aaronsb/mmaid-go/internal/config"
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/renderer"
-	"github.com/aaronsb/mmaid-go/internal/term"
+	"github.com/alecuba16/mmaid-go/internal/config"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/term"
 )
 
 // Cause says how a family was found to fail.

@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/renderer"
-	"github.com/aaronsb/mmaid-go/internal/textwidth"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/textwidth"
 )
 
 // Venn (`venn-beta`), from https://mermaid.js.org/syntax/venn.html.

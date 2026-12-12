@@ -20,8 +20,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
-	"github.com/aaronsb/mmaid-go/internal/textwidth"
+	"github.com/alecuba16/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/textwidth"
 )
 
 const (

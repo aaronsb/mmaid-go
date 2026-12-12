@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/layout"
-	"github.com/aaronsb/mmaid-go/internal/parser"
-	"github.com/aaronsb/mmaid-go/internal/routing"
+	"github.com/alecuba16/mmaid-go/internal/layout"
+	"github.com/alecuba16/mmaid-go/internal/parser"
+	"github.com/alecuba16/mmaid-go/internal/routing"
 )
 
 // flowchartRegressionSrcs are the shapes the routing regression checks run

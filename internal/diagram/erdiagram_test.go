@@ -3,7 +3,7 @@ package diagram
 import (
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
 )
 
 // ── findClearMidY tests ──────────────────────────────────────────

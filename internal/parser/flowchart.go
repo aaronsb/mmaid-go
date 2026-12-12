@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
 )
 
 // segment is a piece of a parsed line: either a node group or an arrow.

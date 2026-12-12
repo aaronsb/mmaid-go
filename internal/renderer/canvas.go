@@ -3,8 +3,8 @@ package renderer
 import (
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/textwidth"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/textwidth"
 )
 
 // Continuation occupies the second cell of a wide rune. It is a literal the

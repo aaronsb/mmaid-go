@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/parser"
+	"github.com/alecuba16/mmaid-go/internal/parser"
 )
 
 // The same graph in both flow directions: two lanes the flow crosses twice.

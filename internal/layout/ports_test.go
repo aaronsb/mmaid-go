@@ -3,7 +3,7 @@ package layout
 import (
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
 )
 
 func TestPreferredSides(t *testing.T) {

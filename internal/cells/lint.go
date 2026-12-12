@@ -3,7 +3,7 @@ package cells
 import (
 	"fmt"
 
-	"github.com/aaronsb/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
 )
 
 // Finding is one structural defect in a frame's glyph grid.

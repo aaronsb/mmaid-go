@@ -3,7 +3,7 @@
 BINARY := mmaid
 BUILD_DIR := .
 SNAP_DIR := .snap
-GITHUB_REPO := aaronsb/mmaid-go
+GITHUB_REPO := alecuba16/mmaid-go
 
 build:
 	go build -o $(BUILD_DIR)/$(BINARY) ./cmd/mmaid

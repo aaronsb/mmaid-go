@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
 )
 
 func TestNewCanvas(t *testing.T) {

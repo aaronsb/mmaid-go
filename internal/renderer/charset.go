@@ -1,6 +1,6 @@
 package renderer
 
-import "github.com/aaronsb/mmaid-go/internal/glyph"
+import "github.com/alecuba16/mmaid-go/internal/glyph"
 
 // Fills holds the runes the chart renderers fill cells with.
 type Fills struct {

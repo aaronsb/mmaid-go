@@ -4,7 +4,7 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
 )
 
 // posRect is a block of positions on the layout grid, inclusive at both

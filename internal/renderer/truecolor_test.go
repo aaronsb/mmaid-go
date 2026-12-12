@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/cells"
+	"github.com/alecuba16/mmaid-go/internal/cells"
 )
 
 func TestRGBTo256(t *testing.T) {

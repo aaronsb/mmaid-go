@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/aaronsb/mmaid-go/internal/textwidth"
+	"github.com/alecuba16/mmaid-go/internal/textwidth"
 )
 
 // advance returns the number of cells a rune occupies (ADR-401). A rune of

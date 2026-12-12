@@ -3,9 +3,9 @@ package routing
 import (
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
-	"github.com/aaronsb/mmaid-go/internal/layout"
-	"github.com/aaronsb/mmaid-go/internal/parser"
+	"github.com/alecuba16/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/layout"
+	"github.com/alecuba16/mmaid-go/internal/parser"
 )
 
 // gapLayout is a layout with two narrow columns, one 20-cell column, and

@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/graph"
-	"github.com/aaronsb/mmaid-go/internal/layout"
-	"github.com/aaronsb/mmaid-go/internal/parser"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/layout"
+	"github.com/alecuba16/mmaid-go/internal/parser"
 )
 
 // CheckSubgraphBorders renders a graph and reports every subgraph border

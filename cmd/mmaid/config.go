@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/config"
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/tester"
+	"github.com/alecuba16/mmaid-go/internal/config"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/tester"
 )
 
 // flagSettings reads the settings the command line actually named. A flag left

@@ -4,8 +4,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
-	"github.com/aaronsb/mmaid-go/internal/layout"
+	"github.com/alecuba16/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/layout"
 )
 
 // AttachDir is the side of a node an edge attaches to.

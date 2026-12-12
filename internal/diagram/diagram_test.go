@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
-	"github.com/aaronsb/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
 )
 
 func assertCanvasContains(t *testing.T, c *renderer.Canvas, substr string) {

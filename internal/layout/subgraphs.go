@@ -3,8 +3,8 @@ package layout
 import (
 	"sort"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
-	"github.com/aaronsb/mmaid-go/internal/textwidth"
+	"github.com/alecuba16/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/textwidth"
 )
 
 // sideDepth is the draw cells one subgraph box adds beyond its content on

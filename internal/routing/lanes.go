@@ -3,7 +3,7 @@ package routing
 import (
 	"sort"
 
-	"github.com/aaronsb/mmaid-go/internal/layout"
+	"github.com/alecuba16/mmaid-go/internal/layout"
 )
 
 // A gap row or column is one grid cell across, so two edges routed through

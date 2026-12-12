@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/aaronsb/mmaid-go/internal/layout"
-	"github.com/aaronsb/mmaid-go/internal/parser"
+	"github.com/alecuba16/mmaid-go/internal/layout"
+	"github.com/alecuba16/mmaid-go/internal/parser"
 )
 
 // runCell is one draw cell of one edge with the axis the edge runs through

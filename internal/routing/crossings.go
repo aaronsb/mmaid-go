@@ -3,7 +3,7 @@ package routing
 import (
 	"sort"
 
-	"github.com/aaronsb/mmaid-go/internal/layout"
+	"github.com/alecuba16/mmaid-go/internal/layout"
 )
 
 // Crossing is where an edge's draw path passes through a subgraph border:

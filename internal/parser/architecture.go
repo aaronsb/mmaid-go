@@ -40,7 +40,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aaronsb/mmaid-go/internal/graph"
+	"github.com/alecuba16/mmaid-go/internal/graph"
 )
 
 // archLabelSep is the line break the layout and the renderer split node

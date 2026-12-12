@@ -1,8 +1,8 @@
 package diagram
 
 import (
-	"github.com/aaronsb/mmaid-go/internal/glyph"
-	"github.com/aaronsb/mmaid-go/internal/renderer"
+	"github.com/alecuba16/mmaid-go/internal/glyph"
+	"github.com/alecuba16/mmaid-go/internal/renderer"
 )
 
 // A cell path is a run of cells each adjacent to the next. Charts that draw
