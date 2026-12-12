@@ -70,7 +70,7 @@ func envName(key string) string { return "MMAID_" + strings.ToUpper(key) }
 // Built-in defaults, the last resort of every resolution.
 const (
 	defaultGlyphs   = "unicode"
-	defaultPaddingX = 4
+	defaultPaddingX = 2
 	defaultPaddingY = 2
 )
 

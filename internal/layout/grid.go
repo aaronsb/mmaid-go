@@ -282,9 +282,9 @@ func computeCanvasSize(layout *GridLayout) {
 	layout.CanvasHeight = maxY
 }
 
-// scaleNodeColumns proportionally scales node columns (center column of each
-// node's 3×3 block) to fill targetWidth. Gap columns stay fixed so edges
-// remain correctly attached at node boundaries.
+// scaleNodeColumns proportionally scales gap columns (those holding no node)
+// to fill targetWidth. Node columns stay at their content width so boxes hug
+// their labels; the slack goes to the corridors the edges run through.
 func scaleNodeColumns(layout *GridLayout, targetWidth int) {
 	// Compute current canvas width from column widths
 	currentW := 0
@@ -300,12 +300,16 @@ func scaleNodeColumns(layout *GridLayout, targetWidth int) {
 	// Identify node columns
 	nodeCols := map[int]bool{}
 	for _, p := range layout.Placements {
+		// The full 3-column block of a node: box width is their sum, so no
+		// column of it may grow.
+		nodeCols[p.Grid.Col-1] = true
 		nodeCols[p.Grid.Col] = true
+		nodeCols[p.Grid.Col+1] = true
 	}
 
 	var scalable []int
 	for c := range layout.ColWidths {
-		if nodeCols[c] {
+		if !nodeCols[c] {
 			scalable = append(scalable, c)
 		}
 	}
@@ -638,16 +642,16 @@ func normalizeSizes(g *graph.Graph, layout *GridLayout) {
 					maxW = w
 				}
 			}
-			target := maxW
-			if target > MaxNormalizedWidth {
-				target = MaxNormalizedWidth
-			}
+			// Cap only: a column wider than the layer maximum shrinks to it,
+			// but no column is inflated to match the layer's widest node,
+			// so each box hugs its own content.
+			target := min(maxW, MaxNormalizedWidth)
 			for c := range cols {
 				cur := 1
 				if v, ok := layout.ColWidths[c]; ok {
 					cur = v
 				}
-				if target > cur {
+				if cur > target {
 					layout.ColWidths[c] = target
 				}
 			}
@@ -667,16 +671,15 @@ func normalizeSizes(g *graph.Graph, layout *GridLayout) {
 					maxH = h
 				}
 			}
-			target := maxH
-			if target > MaxNormalizedHeight {
-				target = MaxNormalizedHeight
-			}
+			// Cap only: a row taller than the layer maximum shrinks to it,
+			// but no row is inflated to match the layer's tallest node.
+			target := min(maxH, MaxNormalizedHeight)
 			for r := range rows {
 				cur := 1
 				if v, ok := layout.RowHeights[r]; ok {
 					cur = v
 				}
-				if target > cur {
+				if cur > target {
 					layout.RowHeights[r] = target
 				}
 			}
