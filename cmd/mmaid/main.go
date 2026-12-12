@@ -71,7 +71,7 @@ func main() {
 
 	flag.BoolVar(&ascii, "ascii", false, "")
 	flag.BoolVar(&ascii, "a", false, "")
-	flag.IntVar(&paddingX, "padding-x", 4, "")
+	flag.IntVar(&paddingX, "padding-x", 2, "")
 	flag.IntVar(&paddingY, "padding-y", 2, "")
 	flag.BoolVar(&sharpEdges, "sharp-edges", false, "")
 	flag.StringVar(&theme, "theme", "", "")
@@ -282,7 +282,7 @@ func render(source string, o outputSpec) string {
 	if o.glyphs != "" || len(o.failed) > 0 {
 		opts = append(opts, mmaid.WithGlyphs(o.glyphs, o.failed))
 	}
-	if o.paddingX != 4 || o.paddingY != 2 {
+	if o.paddingX != 2 || o.paddingY != 2 {
 		opts = append(opts, mmaid.WithPadding(o.paddingX, o.paddingY))
 	}
 	if o.sharpEdges {
@@ -401,7 +401,7 @@ func printUsage() {
 	fmt.Fprintf(w, "    %s-m%s, %s--markdown%s       Wrap output in a fenced code block\n", ansiYellow, ansiReset, ansiYellow, ansiReset)
 	fmt.Fprintf(w, "        %s--insert%s %sFILE:LINE%s  Insert output into file after line N\n", ansiYellow, ansiReset, ansiDim, ansiReset)
 	fmt.Fprintf(w, "        %s--demo%s %sTYPE%s     Show sample diagram (use with %s-t%s for theme)\n", ansiYellow, ansiReset, ansiDim, ansiReset, ansiYellow, ansiReset)
-	fmt.Fprintf(w, "        %s--padding-x%s %sN%s   Horizontal node padding (default: 4)\n", ansiYellow, ansiReset, ansiDim, ansiReset)
+	fmt.Fprintf(w, "        %s--padding-x%s %sN%s   Horizontal node padding (default: 2)\n", ansiYellow, ansiReset, ansiDim, ansiReset)
 	fmt.Fprintf(w, "        %s--padding-y%s %sN%s   Vertical node padding (default: 2)\n", ansiYellow, ansiReset, ansiDim, ansiReset)
 	fmt.Fprintf(w, "    %s-w%s, %s--width%s %sN%s      Override diagram width (columns)\n", ansiYellow, ansiReset, ansiYellow, ansiReset, ansiDim, ansiReset)
 	fmt.Fprintf(w, "        %s--orientation%s %sTB|LR%s  Force layout orientation (overrides 'direction')\n", ansiYellow, ansiReset, ansiDim, ansiReset)

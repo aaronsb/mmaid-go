@@ -283,7 +283,7 @@ func (bp *borderPorts) freePos(pts []Point, i int, vertical bool, line map[Point
 func (bp *borderPorts) route(e *edgeEnds, ends []*edgeEnds, l *layout.GridLayout, path []Point, srcSG, tgtSG *layout.SubgraphBounds, line map[Point]bool, arrows [2]bool, lanes []int) ([]Point, []Crossing) {
 	tried := [2]map[int]bool{{}, {}}
 	for {
-		pts := drawPath(l, path, e.sides, e.ports, lanes)
+		pts := drawPath(l, path, e, lanes)
 		pts, ports := bp.anchor(pts, e, srcSG, tgtSG)
 		pts, crossings, conflict := bp.cross(pts, line, arrows)
 		which := -1
