@@ -59,8 +59,8 @@ func TestResolvePrecedence(t *testing.T) {
 
 func TestResolveBuiltins(t *testing.T) {
 	got := Resolve(Settings{}, nil, File{}, "")
-	if got.Glyphs != "unicode" || got.PaddingX != 4 || got.PaddingY != 2 {
-		t.Errorf("builtins = %q %d %d, want unicode 4 2", got.Glyphs, got.PaddingX, got.PaddingY)
+	if got.Glyphs != "unicode" || got.PaddingX != 2 || got.PaddingY != 2 {
+		t.Errorf("builtins = %q %d %d, want unicode 2 2", got.Glyphs, got.PaddingX, got.PaddingY)
 	}
 	if !got.Truecolor {
 		t.Error("truecolor should default true")

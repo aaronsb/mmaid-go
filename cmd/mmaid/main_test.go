@@ -12,7 +12,7 @@ const source = "flowchart LR\n  A[Start] --> B[Finish]\n"
 
 func TestOutputWritesTheRenderToAFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "diagram.txt")
-	o := outputSpec{paddingX: 4, paddingY: 2, output: path}
+	o := outputSpec{paddingX: 2, paddingY: 2, output: path}
 
 	renderAndOutput(source, o)
 
@@ -41,7 +41,7 @@ func TestOutputWritesTheRenderToAFile(t *testing.T) {
 
 func TestOutputHonoursMarkdown(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "diagram.md")
-	renderAndOutput(source, outputSpec{paddingX: 4, paddingY: 2, output: path, markdown: true})
+	renderAndOutput(source, outputSpec{paddingX: 2, paddingY: 2, output: path, markdown: true})
 
 	data, err := os.ReadFile(path)
 	if err != nil {
