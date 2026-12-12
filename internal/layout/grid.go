@@ -637,16 +637,23 @@ func computeDrawCoords(layout *GridLayout) {
 			}
 		}
 		// Nodes sharing grid columns share their widths; each box still hugs
-		// its own content, centred in the shared block. The side centre stays
-		// put, so ports and attach cells line up with the narrower border.
+		// its own content, centred in the shared block. The shrink keeps the
+		// block's parity so the centre stays exactly on the grid centre the
+		// edges anchor their stubs to.
 		if !placement.Point && placement.ContentW > 0 {
 			if cw := min(placement.ContentW+2, w); cw < w {
+				if (w-cw)%2 == 1 {
+					cw++
+				}
 				x += (w - cw) / 2
 				w = cw
 			}
 		}
 		if !placement.Point && placement.ContentH > 0 {
 			if ch := min(placement.ContentH+2, h); ch < h {
+				if (h-ch)%2 == 1 {
+					ch++
+				}
 				y += (h - ch) / 2
 				h = ch
 			}
