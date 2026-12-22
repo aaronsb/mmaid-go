@@ -2,7 +2,8 @@
 status: Proposed
 date: 2026-12-12
 deciders:
-  - TBD
+  - aaronsb
+  - alecuba16
 related:
   - ADR-102
   - ADR-103
@@ -30,12 +31,15 @@ floats in the gap one cell off the border and trips the structural lint.
 
 ## Decision
 
-### Ports spread two cells apart
+### Ports spread two cells apart along the top and bottom
 
-Ports on one side sit at least two cells apart when the side has room,
-one apart only when it does not. Node sizing reserves two cells per port
-on the busiest side. Two edges from one side now read as two attachments,
-not a run of stubs.
+Ports on the top or bottom of a node sit two cells apart when the side has room, and one apart only when it does not. Two edges from one side read as two attachments, not a run of stubs. Node sizing reserves that room, and a side with two ports gets enough for one of them to stay on the centre, so the edge to a node straight above or below does not bend.
+
+Ports on the left and right sit one row apart. A terminal row is about twice as tall as a cell is wide, so neighbouring rows already read apart. A one-line node has three usable rows, and spreading two ports over them would take both off the centre and bend the edge that could run straight.
+
+### A side that routing overfills grows
+
+Sizing works from the sides each edge prefers, and the router may choose another. When a routed side is too short for its ports at their spacing, the layout is sized again with the counts routing produced and the edges are routed once more. Nodes keep their grid cells. This happens at most once per render.
 
 ### Boxes hug their content
 
@@ -45,8 +49,10 @@ centred in the shared grid block, and the shrink preserves the block's
 parity so the side centre stays exactly on the grid centre the edges
 anchor their stubs to. Per-layer normalization is retired: a shared
 column keeps its widest node's width and never shrinks below a label
-that would not fit. The fill-width scaling moves from node columns to gap
-columns, so the slack widens corridors instead of boxes.
+that would not fit. The fill-width scaling moves from node columns to the
+gap columns between nodes, so the slack widens corridors instead of boxes.
+The gap past the last node takes none, and a diagram one node wide keeps
+its natural width.
 
 ### Edge ends snap to the drawn border
 
@@ -62,15 +68,17 @@ which is what let an edge cross box interiors in dense graphs.
 
 ## Consequences
 
-Golden frames get narrower throughout; 23 were re-recorded. Regression
-tests cover the invariants: no edge cell inside a box interior, no
-adjacent stub runs, box width equals content width plus padding within
-two cells. Nodes sharing a grid column still share the column's width,
-and the space a shrunk box frees is unused corridor, not extra box.
+Boxes shrink to their labels, and the width they give up goes to the gaps, so a diagram that fills the terminal has longer edges in place of wider boxes. A diagram one node wide becomes much narrower. 23 golden frames were re-recorded.
+
+Regression tests cover the invariants: no edge cell inside a box interior, no neighbouring edge ends on a top or bottom border, a level edge stays straight beside a second edge, fill width stays between nodes, and box width equals content width plus padding within two cells.
+
+A render whose routing overfills a side pays for layout and routing twice. The higher A* bound costs time only on graphs that reach the old one: a random graph of 80 nodes and 160 labelled edges went from 0.8 to 1.9 seconds, and its dropped-label warnings from 8 to 2. The straight-line fallback remains for a search that still finds nothing.
 
 ## Alternatives Considered
 
 - **Keep one-cell port spacing.** Rejected: `┬┬` is the reported defect.
+- **Two-row spacing on the left and right.** Rejected: it bends the straight
+  edge out of every one-line node that has a second edge on that side.
 - **Independent widths per grid column.** Rejected: the three-column
   block is what attach cells, port ranges, and the collision grid are
   built on; a per-node column breaks the edge geometry.
