@@ -10,7 +10,8 @@
 //  5. scaleGapColumns - Share the width left over among the gaps between nodes
 //  6. computeDrawCoords - Convert grid to draw coordinates, each box at its content's size
 //  7. computeSubgraphBounds - Boxes from each subgraph's block of positions
-//  8. adjustForNegativeBounds - Shift everything if subgraph bounds go negative
+//  8. adjustForNegativeBounds, makeRoomForNotes - Shift everything if subgraph
+//     bounds or a note go negative
 //  9. Compute canvas size from max extents
 //
 // GrowForPorts repeats steps 3 to 9 when routing puts more edges on a side
@@ -276,6 +277,9 @@ func sizeLayout(g *graph.Graph, layout *GridLayout, paddingX, paddingY, maxWidth
 
 	// Step 6: Adjust for negative subgraph bounds
 	adjustForNegativeBounds(layout)
+
+	// Step 6b: Leave room for notes left of the first column
+	makeRoomForNotes(g, layout)
 
 	// Step 7: Compute canvas size
 	computeCanvasSize(layout)
@@ -712,18 +716,64 @@ func adjustForNegativeBounds(layout *GridLayout) {
 		dy = -minY + 1
 	}
 
-	for _, p := range layout.Placements {
+	layout.shift(dx, dy)
+}
+
+// shift moves everything the layout has drawn coordinates for.
+func (l *GridLayout) shift(dx, dy int) {
+	for _, p := range l.Placements {
 		p.DrawX += dx
 		p.DrawY += dy
 	}
-
-	for i := range layout.SubgraphBounds {
-		layout.SubgraphBounds[i].X += dx
-		layout.SubgraphBounds[i].Y += dy
+	for i := range l.SubgraphBounds {
+		l.SubgraphBounds[i].X += dx
+		l.SubgraphBounds[i].Y += dy
 	}
+	l.OffsetX += dx
+	l.OffsetY += dy
+}
 
-	layout.OffsetX += dx
-	layout.OffsetY += dy
+// ShiftRight moves the layout dx columns right, or left when dx is
+// negative, which leaves or takes back a margin along its left edge.
+func (l *GridLayout) ShiftRight(dx int) {
+	l.shift(dx, 0)
+	l.CanvasWidth += dx
+}
+
+// noteGap is the space between a node and a note beside it.
+const noteGap = 2
+
+// NoteRect returns the box a note is drawn in, beside its target, or false
+// when the target is not placed.
+func (l *GridLayout) NoteRect(note graph.GraphNote) (x, y, w, h int, ok bool) {
+	p := l.Placements[note.Target]
+	if p == nil {
+		return 0, 0, 0, 0, false
+	}
+	lines := strings.Split(note.Text, "\n")
+	for _, line := range lines {
+		w = max(w, textwidth.String(line))
+	}
+	w += 4 // border and padding
+	h = len(lines) + 2
+	if note.Position == "rightof" {
+		x = p.DrawX + p.DrawWidth + noteGap
+	} else {
+		x = p.DrawX - w - noteGap
+	}
+	return x, p.DrawY + (p.DrawHeight-h)/2, w, h, true
+}
+
+// makeRoomForNotes shifts the layout right when a note on the left of its
+// node would start before the first column.
+func makeRoomForNotes(g *graph.Graph, layout *GridLayout) {
+	minX := 0
+	for _, note := range g.Notes {
+		if x, _, _, _, ok := layout.NoteRect(note); ok {
+			minX = min(minX, x)
+		}
+	}
+	layout.shift(-minX, 0)
 }
 
 // gatherAllNodes recursively gathers all node IDs from a subgraph and its children.

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/aaronsb/mmaid-go/internal/graph"
 	"github.com/aaronsb/mmaid-go/internal/layout"
 	"github.com/aaronsb/mmaid-go/internal/parser"
 	"github.com/aaronsb/mmaid-go/internal/routing"
@@ -156,4 +157,75 @@ func max(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// render draws a graph the way the CLI does at 80 columns.
+func render(g *graph.Graph) (*Canvas, string) {
+	c := RenderGraphCanvas(g, UNICODE, 4, 2, true, 80)
+	return c, c.ToString()
+}
+
+func TestLeftNoteLeavesTheNodeReadable(t *testing.T) {
+	g := parser.ParseFlowchart("flowchart TD\n  Idle --> Busy\n")
+	g.Notes = append(g.Notes, graph.GraphNote{Text: "waits for work", Position: "leftof", Target: "Idle"})
+	_, out := render(g)
+	for _, want := range []string{"│ waits for work │", "│  Idle  │"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in\n%s", want, out)
+		}
+	}
+}
+
+func TestParallelEdgesKeepBothLabels(t *testing.T) {
+	for _, dir := range []string{"TD", "BT"} {
+		_, out := render(parser.ParseFlowchart("flowchart " + dir + "\n  A -->|get user| B\n  A -->|put user| B\n"))
+		for _, want := range []string{"get user", "put user"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s: no %q in\n%s", dir, want, out)
+			}
+		}
+	}
+}
+
+// TestCanvasCoversEveryPath uses an edge that runs past the last gap.
+func TestCanvasCoversEveryPath(t *testing.T) {
+	src := "flowchart TD\n  B --> B\n  B --> B\n  A -->|used by| B\n  A -->|used by| B\n  B --> A\n"
+	_, out := render(parser.ParseFlowchart(src))
+	for row, line := range strings.Split(out, "\n") {
+		if strings.HasSuffix(strings.TrimRight(line, " "), "─") {
+			t.Errorf("row %d ends in an open line\n%s", row, out)
+		}
+	}
+}
+
+// TestSideChangeKeepsPortSpacing routes an edge that takes another side of A
+// in the second pass, after the ports there are handed out, and checks the
+// distance between the ends along each top and bottom.
+func TestSideChangeKeepsPortSpacing(t *testing.T) {
+	g := parser.ParseFlowchart("flowchart LR\n  A --> B\n  B -->|used by| A\n  A --> C\n  C --> A\n")
+	l := layout.ComputeLayout(g, 4, 2, 60)
+	type side struct {
+		node string
+		dir  routing.AttachDir
+	}
+	ports := make(map[side][]int)
+	for _, re := range routeFitted(g, l, routing.Ellipsis, 4, 2, 60, 80) {
+		for _, end := range []struct {
+			side
+			port int
+		}{
+			{side{re.Edge.Source, re.StartDir}, re.StartPort},
+			{side{re.Edge.Target, re.EndDir}, re.EndPort},
+		} {
+			if end.dir.Vertical() {
+				continue
+			}
+			for _, other := range ports[end.side] {
+				if d := end.port - other; d > -layout.PortStep && d < layout.PortStep {
+					t.Errorf("%s side %v: ports %d and %d are closer than %d", end.node, end.dir, other, end.port, layout.PortStep)
+				}
+			}
+			ports[end.side] = append(ports[end.side], end.port)
+		}
+	}
 }

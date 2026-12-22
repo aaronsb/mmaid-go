@@ -9,12 +9,12 @@ package diagram
 //   1. usableWidth() returns terminal width (auto-detected or --width override)
 //   2. Chart renderers (gantt, xy, pie, etc.) use scaleWidth/scaleGap to size
 //      their scalable elements within [min, max] bounds
-//   3. Graph renderers (flowchart, state, class, ER) scale node columns via
-//      the layout engine at GraphFillRatio of the usable width
+//   3. Graph renderers (flowchart, state, class, ER) scale the gaps between
+//      nodes via the layout engine at graphFillPercent of the usable width
 //
-// Why not 100%? Graph-based diagrams have a 3×3 grid model where nodes absorb
-// adjacent gap columns into their draw width. Subgraph borders, canvas margins
-// (+4), and nested padding add further overhead. Filling 100% causes overflow.
+// Why not 100%? Subgraph borders, canvas margins (+4), nested padding, notes
+// and the margin for labels left of the first column come on top of the
+// layout's columns. Filling 100% causes overflow.
 // Chart renderers control their own canvas size so they can safely fill more.
 
 const (

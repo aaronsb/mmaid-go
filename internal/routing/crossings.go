@@ -279,9 +279,11 @@ func (bp *borderPorts) freePos(pts []Point, i int, vertical bool, line map[Point
 // ports, anchors a subgraph end on the subgraph's border, and settles the
 // path's border crossings. When a run anchored at a node port meets a cell
 // another edge holds, that end takes the next free port on its side and
-// the path is converted again.
+// the path is converted again. When no port settles it, the ends go back to
+// the ports they were assigned.
 func (bp *borderPorts) route(e *edgeEnds, ends []*edgeEnds, l *layout.GridLayout, path []Point, srcSG, tgtSG *layout.SubgraphBounds, line map[Point]bool, arrows [2]bool, lanes []int) ([]Point, []Crossing) {
 	tried := [2]map[int]bool{{}, {}}
+	assigned, settled := e.ports, false
 	for {
 		pts := drawPath(l, path, e, lanes)
 		pts, ports := bp.anchor(pts, e, srcSG, tgtSG)
@@ -301,10 +303,14 @@ func (bp *borderPorts) route(e *edgeEnds, ends []*edgeEnds, l *layout.GridLayout
 		if which == 0 && srcSG != nil || which == 1 && tgtSG != nil {
 			which = -1
 		}
-		if which >= 0 {
+		if which >= 0 && !settled {
 			if port, ok := nextPort(l, ends, e, which, tried[which]); ok {
 				tried[which][port] = true
 				e.ports[which] = port
+				continue
+			}
+			if settled = true; e.ports != assigned {
+				e.ports = assigned
 				continue
 			}
 		}
@@ -316,28 +322,15 @@ func (bp *borderPorts) route(e *edgeEnds, ends []*edgeEnds, l *layout.GridLayout
 // nextPort returns the free port on end which's side nearest its current
 // port that no other edge end holds and this edge has not tried.
 func nextPort(l *layout.GridLayout, ends []*edgeEnds, e *edgeEnds, which int, tried map[int]bool) (int, bool) {
-	node, side := e.src, e.sides[0]
-	if which == 1 {
-		node, side = e.tgt, e.sides[1]
-	}
-	taken := make(map[int]bool)
-	for _, o := range ends {
-		if o == nil || o == e {
-			continue
-		}
-		if o.src.NodeID == node.NodeID && o.sides[0] == side {
-			taken[o.ports[0]] = true
-		}
-		if o.tgt.NodeID == node.NodeID && o.sides[1] == side {
-			taken[o.ports[1]] = true
-		}
-	}
+	node, side, taken := takenPorts(ends, e, which)
 	lo, hi := l.PortRange(node, side)
 	cur := e.ports[which]
-	for d := 1; d <= hi-lo; d++ {
-		for _, off := range []int{cur - d, cur + d} {
-			if off >= lo && off <= hi && !taken[off] && !tried[off] {
-				return off, true
+	for _, gap := range portGaps(side) {
+		for d := 1; d <= hi-lo; d++ {
+			for _, off := range []int{cur - d, cur + d} {
+				if off >= lo && off <= hi && !tried[off] && clearOf(taken, off, gap) {
+					return off, true
+				}
 			}
 		}
 	}

@@ -61,6 +61,11 @@ func newLabelSpace(g *graph.Graph, l *layout.GridLayout, aprons map[layout.GridC
 		s.nodes = append(s.nodes, r)
 		s.block(r)
 	}
+	for _, note := range g.Notes {
+		if x, y, w, h, ok := l.NoteRect(note); ok {
+			s.block(rect{x, y, x + w - 1, y + h - 1})
+		}
+	}
 	for _, sb := range l.SubgraphBounds {
 		if sb.Width <= 0 || sb.Height <= 0 {
 			continue

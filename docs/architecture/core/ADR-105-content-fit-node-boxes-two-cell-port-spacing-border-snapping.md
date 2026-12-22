@@ -60,6 +60,10 @@ The first and last points of an edge's draw path snap to the box border
 of the side they attach to. A subgraph end keeps its grid attach cell,
 which the border-crossing anchor already aligns.
 
+### The left edge gets room when something needs it
+
+A narrow box in the first column sits against the left edge, with no room beside it. A note on the left of its node shifts the layout right by the space the note needs. When routing shortens or drops a label on an edge that ends in the first column, the layout shifts right by that label's width and the edges are routed again. The margin is kept only if fewer labels are cut and the diagram still fits the terminal.
+
 ### The A* bound rises
 
 The pathfinder's iteration bound rises from 5000 to 50000 so a detour
@@ -72,7 +76,7 @@ Boxes shrink to their labels, and the width they give up goes to the gaps, so a 
 
 Regression tests cover the invariants: no edge cell inside a box interior, no neighbouring edge ends on a top or bottom border, a level edge stays straight beside a second edge, fill width stays between nodes, and box width equals content width plus padding within two cells.
 
-A render whose routing overfills a side pays for layout and routing twice. The higher A* bound costs time only on graphs that reach the old one: a random graph of 80 nodes and 160 labelled edges went from 0.8 to 1.9 seconds, and its dropped-label warnings from 8 to 2. The straight-line fallback remains for a search that still finds nothing.
+A render whose routing overfills a side is laid out and routed again, and one that cuts a label in the first column is routed once more. The higher A* bound costs time only on graphs that reach the old one: a random graph of 80 nodes and 160 labelled edges went from 0.8 to 1.9 seconds, and its dropped-label warnings from 8 to 2. The straight-line fallback remains for a search that still finds nothing.
 
 ## Alternatives Considered
 

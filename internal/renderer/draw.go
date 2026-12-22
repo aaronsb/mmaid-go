@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/aaronsb/mmaid-go/internal/glyph"
 	"github.com/aaronsb/mmaid-go/internal/graph"
@@ -61,19 +60,16 @@ func RenderGraphCanvas(g *graph.Graph, cs CharSet, paddingX, paddingY int, round
 	if cs.ASCII {
 		ellipsis = "..."
 	}
-	var dropped bytes.Buffer
-	routed := routing.RouteEdgesWith(g, l, ellipsis, &dropped)
-	if counts := routing.PortShortage(l, routed); counts != nil {
-		l.GrowForPorts(g, counts, paddingX, paddingY, layoutMaxW)
-		dropped.Reset()
-		routed = routing.RouteEdgesWith(g, l, ellipsis, &dropped)
-	}
-	os.Stderr.Write(dropped.Bytes())
+	routed := routeFitted(g, l, ellipsis, paddingX, paddingY, layoutMaxW, maxWidth)
 
-	// The canvas covers every layout column and row, so an edge routed
-	// through the gap past the last node has cells to draw in, plus a
-	// small margin.
+	// The canvas covers every layout column and row and every path, since an
+	// edge can run past the last gap, plus a small margin.
 	extentW, extentH := l.Extent()
+	for _, re := range routed {
+		for _, p := range re.DrawPath {
+			extentW, extentH = max(extentW, p.Col+1), max(extentH, p.Row+1)
+		}
+	}
 	canvas := NewCanvas(max(l.CanvasWidth, extentW)+4, max(l.CanvasHeight, extentH)+4)
 	canvas.SetCharSet(cs)
 
@@ -511,33 +507,44 @@ func drawEdgeLabel(canvas *Canvas, re routing.RoutedEdge) {
 	canvas.PutText(re.LabelRow, re.LabelCol, re.LabelText, "edge_label")
 }
 
+// routeFitted routes the edges, and routes them again when the result shows
+// the layout lacks room: once with larger nodes when a side holds more ports
+// than it was sized for, and once with a left margin when an edge in the
+// first column could not show its whole label. Only the routing that is
+// kept reports the labels it dropped. maxWidth, if > 0, bounds the margin.
+func routeFitted(g *graph.Graph, l *layout.GridLayout, ellipsis string, paddingX, paddingY, layoutMaxW, maxWidth int) []routing.RoutedEdge {
+	route := func() ([]routing.RoutedEdge, []byte) {
+		var dropped bytes.Buffer
+		routed := routing.RouteEdgesWith(g, l, ellipsis, &dropped)
+		return routed, dropped.Bytes()
+	}
+	routed, dropped := route()
+	if counts := routing.PortShortage(l, routed); counts != nil {
+		l.GrowForPorts(g, counts, paddingX, paddingY, layoutMaxW)
+		routed, dropped = route()
+	}
+
+	cut, margin := routing.CutLabels(l, routed)
+	if margin > 0 && (maxWidth <= 0 || l.CanvasWidth+margin+4 <= maxWidth) {
+		l.ShiftRight(margin)
+		wider, widerDropped := route()
+		if n, _ := routing.CutLabels(l, wider); n < cut {
+			routed, dropped = wider, widerDropped
+		} else {
+			l.ShiftRight(-margin)
+		}
+	}
+	os.Stderr.Write(dropped)
+	return routed
+}
+
 // drawNotes draws notes attached to nodes.
 func drawNotes(canvas *Canvas, g *graph.Graph, l *layout.GridLayout, cs CharSet) {
 	for _, note := range g.Notes {
-		p, ok := l.Placements[note.Target]
+		noteX, noteY, noteWidth, noteHeight, ok := l.NoteRect(note)
 		if !ok {
 			continue
 		}
-
-		lines := strings.Split(note.Text, "\n")
-		noteWidth := 4 // minimum: 2 border + 2 padding
-		for _, line := range lines {
-			if w := textwidth.String(line) + 4; w > noteWidth {
-				noteWidth = w
-			}
-		}
-		noteHeight := len(lines) + 2
-
-		var noteX int
-		if note.Position == "rightof" {
-			noteX = p.DrawX + p.DrawWidth + 2
-		} else {
-			noteX = p.DrawX - noteWidth - 2
-			if noteX < 0 {
-				noteX = 0
-			}
-		}
-		noteY := p.DrawY + (p.DrawHeight-noteHeight)/2
 
 		// Resize canvas if needed
 		requiredW := noteX + noteWidth + 2

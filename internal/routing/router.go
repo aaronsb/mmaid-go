@@ -6,6 +6,7 @@ import (
 
 	"github.com/aaronsb/mmaid-go/internal/graph"
 	"github.com/aaronsb/mmaid-go/internal/layout"
+	"github.com/aaronsb/mmaid-go/internal/textwidth"
 )
 
 // AttachDir is the side of a node an edge attaches to.
@@ -274,6 +275,26 @@ func PortShortage(l *layout.GridLayout, routed []RoutedEdge) map[string][4]int {
 	return counts
 }
 
+// CutLabels returns how many edge labels were shortened or dropped, and the
+// width of the widest of them on an edge that ends in the first column. A
+// label there has no room on its left until the layout leaves a margin.
+func CutLabels(l *layout.GridLayout, routed []RoutedEdge) (cut, margin int) {
+	first := func(id string) bool {
+		p := l.Placements[id]
+		return p != nil && p.Grid.Col < layout.Stride
+	}
+	for _, re := range routed {
+		if re.LabelText == re.Label {
+			continue
+		}
+		cut++
+		if first(re.Edge.Source) || first(re.Edge.Target) {
+			margin = max(margin, textwidth.String(re.Label)+1)
+		}
+	}
+	return cut, margin
+}
+
 // aprons returns the grid cells a node side's ports step into, for every
 // side an edge may use.
 func aprons(g *graph.Graph, ends []*edgeEnds, direction graph.Direction) map[layout.GridCoord]bool {
@@ -371,6 +392,23 @@ func routeThrough(e *edgeEnds, ends []*edgeEnds, l *layout.GridLayout, direction
 // that no other edge end on that side holds; the centre when the side is
 // full.
 func freePort(l *layout.GridLayout, ends []*edgeEnds, e *edgeEnds, which int) int {
+	node, side, taken := takenPorts(ends, e, which)
+	lo, hi := l.PortRange(node, side)
+	for _, gap := range portGaps(side) {
+		for d := 0; d <= max(-lo, hi); d++ {
+			for _, off := range []int{-d, d} {
+				if off >= lo && off <= hi && clearOf(taken, off, gap) {
+					return off
+				}
+			}
+		}
+	}
+	return 0
+}
+
+// takenPorts returns the node and side of end which of e, and the ports
+// other edge ends hold there.
+func takenPorts(ends []*edgeEnds, e *edgeEnds, which int) (*layout.NodePlacement, AttachDir, map[int]bool) {
 	node, side := e.src, e.sides[0]
 	if which == 1 {
 		node, side = e.tgt, e.sides[1]
@@ -387,15 +425,26 @@ func freePort(l *layout.GridLayout, ends []*edgeEnds, e *edgeEnds, which int) in
 			taken[o.ports[1]] = true
 		}
 	}
-	lo, hi := l.PortRange(node, side)
-	for d := 0; d <= max(-lo, hi); d++ {
-		for _, off := range []int{-d, d} {
-			if off >= lo && off <= hi && !taken[off] {
-				return off
-			}
+	return node, side, taken
+}
+
+// portGaps lists the distances to keep from other ports on a side, the one
+// to try first leading.
+func portGaps(side AttachDir) []int {
+	if side.Vertical() {
+		return []int{1}
+	}
+	return []int{layout.PortStep, 1}
+}
+
+// clearOf reports whether no taken port is nearer to off than gap.
+func clearOf(taken map[int]bool, off, gap int) bool {
+	for d := 0; d < gap; d++ {
+		if taken[off-d] || taken[off+d] {
+			return false
 		}
 	}
-	return 0
+	return true
 }
 
 func findBetween(src, tgt *layout.NodePlacement, sides [2]AttachDir, free func(c, r int) bool, obs *Obstacles) ([]Point, float64) {
