@@ -26,7 +26,7 @@ type config struct {
 
 func defaultConfig() config {
 	return config{
-		paddingX:     2,
+		paddingX:     4,
 		paddingY:     2,
 		roundedEdges: true,
 	}

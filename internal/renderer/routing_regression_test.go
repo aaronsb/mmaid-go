@@ -66,21 +66,57 @@ func TestEdgeNeverCrossesBoxInterior(t *testing.T) {
 	}
 }
 
-// TestNoAdjacentPortStubs renders each shape and fails on runs of two or
-// more identical stub glyphs, like "┬┬".
+// crossingSrc is testdata/fixtures/flowchart-cross.mmd: the router puts more
+// edges on the top of D than the preferred sides predict.
+const crossingSrc = "graph LR\n  A --> B\n  A --> C\n  A --> D\n  B --> E\n  C --> E\n  D --> E\n  E --> A\n  B --> D\n"
+
+// TestNoAdjacentPortStubs renders each shape and fails where two edge ends
+// share neighbouring cells of a top or bottom border, like "┬┬" or "▼▼".
 func TestNoAdjacentPortStubs(t *testing.T) {
-	for _, src := range flowchartRegressionSrcs {
+	for _, src := range append([]string{crossingSrc}, flowchartRegressionSrcs...) {
 		g := parser.ParseFlowchart(src)
 		out := RenderGraph(g, UNICODE, 2, 2, true)
 		for row, line := range strings.Split(out, "\n") {
-			for col, r := range line {
-				switch r {
-				case '┬', '┴', '├', '┤':
-					if col > 0 && rune(line[col-1]) == r {
-						t.Errorf("%s: adjacent stubs %c%c at row %d col %d", src, r, r, row, col)
-					}
-				}
+			if run := adjacentStubs(line); run != "" {
+				t.Errorf("%s: adjacent stubs %s in row %d\n%s", src, run, row, out)
 			}
+		}
+	}
+}
+
+// adjacentStubs returns the first two neighbouring cells of a line that both
+// hold a vertical edge end, or "".
+func adjacentStubs(line string) string {
+	const ends = "┬┴▼▲"
+	cells := []rune(line)
+	for i := 1; i < len(cells); i++ {
+		if strings.ContainsRune(ends, cells[i-1]) && strings.ContainsRune(ends, cells[i]) {
+			return string(cells[i-1 : i+1])
+		}
+	}
+	return ""
+}
+
+func TestAdjacentStubsSeesARun(t *testing.T) {
+	if got := adjacentStubs("└──┬┬──┘"); got != "┬┬" {
+		t.Errorf("got %q, want the run", got)
+	}
+	if got := adjacentStubs("└─┬─┬──┘"); got != "" {
+		t.Errorf("got %q for spaced stubs, want none", got)
+	}
+}
+
+// TestLevelEdgeStaysStraight checks that a node with a second edge leaving
+// the same side still draws a straight line to the node level with it, or
+// straight below it.
+func TestLevelEdgeStaysStraight(t *testing.T) {
+	for _, src := range []string{
+		"flowchart LR\n  A --> B\n  A --> C\n",
+		"flowchart TD\n  A --> B\n  A --> C\n",
+	} {
+		_, routed := routedEdgesOf(t, src)
+		if got := routed[0].DrawPath; len(got) != 2 {
+			t.Errorf("%s: A to B turns: %v", src, got)
 		}
 	}
 }

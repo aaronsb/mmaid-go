@@ -1,6 +1,7 @@
 package renderer
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"strings"
@@ -60,7 +61,14 @@ func RenderGraphCanvas(g *graph.Graph, cs CharSet, paddingX, paddingY int, round
 	if cs.ASCII {
 		ellipsis = "..."
 	}
-	routed := routing.RouteEdgesWith(g, l, ellipsis, os.Stderr)
+	var dropped bytes.Buffer
+	routed := routing.RouteEdgesWith(g, l, ellipsis, &dropped)
+	if counts := routing.PortShortage(l, routed); counts != nil {
+		l.GrowForPorts(g, counts, paddingX, paddingY, layoutMaxW)
+		dropped.Reset()
+		routed = routing.RouteEdgesWith(g, l, ellipsis, &dropped)
+	}
+	os.Stderr.Write(dropped.Bytes())
 
 	// The canvas covers every layout column and row, so an edge routed
 	// through the gap past the last node has cells to draw in, plus a

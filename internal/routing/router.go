@@ -236,6 +236,44 @@ func RouteEdgesWith(g *graph.Graph, l *layout.GridLayout, ellipsis string, warn 
 	return routed
 }
 
+// PortShortage returns the edge ends routed onto each side of every node,
+// or nil when every side has room for its ports at their spacing. The layout
+// sizes a node for the sides its edges prefer; an edge that takes another
+// side can leave that side too short.
+func PortShortage(l *layout.GridLayout, routed []RoutedEdge) map[string][4]int {
+	counts := make(map[string][4]int)
+	add := func(node string, isSubgraph bool, side AttachDir) {
+		if p := l.Placements[node]; p == nil || p.Point || isSubgraph {
+			return
+		}
+		n := counts[node]
+		n[side]++
+		counts[node] = n
+	}
+	for _, re := range routed {
+		add(re.Edge.Source, re.Edge.SourceIsSubgraph, re.StartDir)
+		add(re.Edge.Target, re.Edge.TargetIsSubgraph, re.EndDir)
+	}
+	short := false
+	for node, n := range counts {
+		for side, ends := range n {
+			if ends < 2 {
+				continue
+			}
+			need := ends
+			if !AttachDir(side).Vertical() {
+				need = layout.PortSpan(ends)
+			}
+			lo, hi := l.PortRange(l.Placements[node], AttachDir(side))
+			short = short || need > hi-lo+1
+		}
+	}
+	if !short {
+		return nil
+	}
+	return counts
+}
+
 // aprons returns the grid cells a node side's ports step into, for every
 // side an edge may use.
 func aprons(g *graph.Graph, ends []*edgeEnds, direction graph.Direction) map[layout.GridCoord]bool {
