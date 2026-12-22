@@ -103,7 +103,13 @@ func TestDrawPathPorts(t *testing.T) {
 			[]Point{{6, 3}, {9, 3}, {9, 10}, {11, 10}}},
 	}
 	for _, c := range cases {
-		got := drawPath(l, c.path, sides, c.ports, nil)
+		e := &edgeEnds{
+			src:   &layout.NodePlacement{DrawX: 0, DrawY: 1, DrawWidth: 7, DrawHeight: 3},
+			tgt:   &layout.NodePlacement{DrawX: 11, DrawY: 1, DrawWidth: 7, DrawHeight: 3},
+			sides: sides,
+			ports: c.ports,
+		}
+		got := drawPath(l, c.path, e, nil)
 		if len(got) != len(c.want) {
 			t.Errorf("%s: %v, want %v", c.name, got, c.want)
 			continue

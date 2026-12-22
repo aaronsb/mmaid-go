@@ -56,7 +56,11 @@ func (h *nodeHeap) Pop() interface{} {
 	return node
 }
 
-const defaultMaxIterations = 5000
+// defaultMaxIterations bounds the A* search. Dense graphs with many
+// reserved label cells need more than a few thousand expansions before a
+// detour around the obstacles shows up; without it the router falls back
+// to a straight line that cuts through node boxes.
+const defaultMaxIterations = 50000
 
 // Step costs. A cell an earlier edge runs through along the same axis is a
 // shared corridor; crossing it perpendicular is cheaper; a corner is

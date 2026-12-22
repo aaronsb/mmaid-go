@@ -6,6 +6,7 @@ import (
 
 	"github.com/aaronsb/mmaid-go/internal/graph"
 	"github.com/aaronsb/mmaid-go/internal/layout"
+	"github.com/aaronsb/mmaid-go/internal/textwidth"
 )
 
 // AttachDir is the side of a node an edge attaches to.
@@ -236,6 +237,64 @@ func RouteEdgesWith(g *graph.Graph, l *layout.GridLayout, ellipsis string, warn 
 	return routed
 }
 
+// PortShortage returns the edge ends routed onto each side of every node,
+// or nil when every side has room for its ports at their spacing. The layout
+// sizes a node for the sides its edges prefer; an edge that takes another
+// side can leave that side too short.
+func PortShortage(l *layout.GridLayout, routed []RoutedEdge) map[string][4]int {
+	counts := make(map[string][4]int)
+	add := func(node string, isSubgraph bool, side AttachDir) {
+		if p := l.Placements[node]; p == nil || p.Point || isSubgraph {
+			return
+		}
+		n := counts[node]
+		n[side]++
+		counts[node] = n
+	}
+	for _, re := range routed {
+		add(re.Edge.Source, re.Edge.SourceIsSubgraph, re.StartDir)
+		add(re.Edge.Target, re.Edge.TargetIsSubgraph, re.EndDir)
+	}
+	short := false
+	for node, n := range counts {
+		for side, ends := range n {
+			if ends < 2 {
+				continue
+			}
+			need := ends
+			if !AttachDir(side).Vertical() {
+				need = layout.PortSpan(ends)
+			}
+			lo, hi := l.PortRange(l.Placements[node], AttachDir(side))
+			short = short || need > hi-lo+1
+		}
+	}
+	if !short {
+		return nil
+	}
+	return counts
+}
+
+// CutLabels returns how many edge labels were shortened or dropped, and the
+// width of the widest of them on an edge that ends in the first column. A
+// label there has no room on its left until the layout leaves a margin.
+func CutLabels(l *layout.GridLayout, routed []RoutedEdge) (cut, margin int) {
+	first := func(id string) bool {
+		p := l.Placements[id]
+		return p != nil && p.Grid.Col < layout.Stride
+	}
+	for _, re := range routed {
+		if re.LabelText == re.Label {
+			continue
+		}
+		cut++
+		if first(re.Edge.Source) || first(re.Edge.Target) {
+			margin = max(margin, textwidth.String(re.Label)+1)
+		}
+	}
+	return cut, margin
+}
+
 // aprons returns the grid cells a node side's ports step into, for every
 // side an edge may use.
 func aprons(g *graph.Graph, ends []*edgeEnds, direction graph.Direction) map[layout.GridCoord]bool {
@@ -333,6 +392,23 @@ func routeThrough(e *edgeEnds, ends []*edgeEnds, l *layout.GridLayout, direction
 // that no other edge end on that side holds; the centre when the side is
 // full.
 func freePort(l *layout.GridLayout, ends []*edgeEnds, e *edgeEnds, which int) int {
+	node, side, taken := takenPorts(ends, e, which)
+	lo, hi := l.PortRange(node, side)
+	for _, gap := range portGaps(side) {
+		for d := 0; d <= max(-lo, hi); d++ {
+			for _, off := range []int{-d, d} {
+				if off >= lo && off <= hi && clearOf(taken, off, gap) {
+					return off
+				}
+			}
+		}
+	}
+	return 0
+}
+
+// takenPorts returns the node and side of end which of e, and the ports
+// other edge ends hold there.
+func takenPorts(ends []*edgeEnds, e *edgeEnds, which int) (*layout.NodePlacement, AttachDir, map[int]bool) {
 	node, side := e.src, e.sides[0]
 	if which == 1 {
 		node, side = e.tgt, e.sides[1]
@@ -349,15 +425,26 @@ func freePort(l *layout.GridLayout, ends []*edgeEnds, e *edgeEnds, which int) in
 			taken[o.ports[1]] = true
 		}
 	}
-	lo, hi := l.PortRange(node, side)
-	for d := 0; d <= max(-lo, hi); d++ {
-		for _, off := range []int{-d, d} {
-			if off >= lo && off <= hi && !taken[off] {
-				return off
-			}
+	return node, side, taken
+}
+
+// portGaps lists the distances to keep from other ports on a side, the one
+// to try first leading.
+func portGaps(side AttachDir) []int {
+	if side.Vertical() {
+		return []int{1}
+	}
+	return []int{layout.PortStep, 1}
+}
+
+// clearOf reports whether no taken port is nearer to off than gap.
+func clearOf(taken map[int]bool, off, gap int) bool {
+	for d := 0; d < gap; d++ {
+		if taken[off-d] || taken[off+d] {
+			return false
 		}
 	}
-	return 0
+	return true
 }
 
 func findBetween(src, tgt *layout.NodePlacement, sides [2]AttachDir, free func(c, r int) bool, obs *Obstacles) ([]Point, float64) {
@@ -388,9 +475,11 @@ func selfPath(src *layout.NodePlacement) []Point {
 
 // drawPath converts a grid path to draw coordinates: the points of
 // drawPoints, each run moved to its gap lane, and straight runs joined.
-// lanes holds an offset per run of the points, or is nil.
-func drawPath(l *layout.GridLayout, path []Point, sides [2]AttachDir, ports [2]int, lanes []int) []Point {
-	pts := drawPoints(l, path, sides, ports)
+// lanes holds an offset per run of the points, or is nil. Each end snaps to
+// its node's actual border, which a content-fit box may sit inside the
+// node's full grid block.
+func drawPath(l *layout.GridLayout, path []Point, e *edgeEnds, lanes []int) []Point {
+	pts := drawPoints(l, path, e.sides, e.ports)
 	for i, off := range lanes {
 		if off == 0 || i+1 >= len(pts) {
 			continue
@@ -398,7 +487,34 @@ func drawPath(l *layout.GridLayout, path []Point, sides [2]AttachDir, ports [2]i
 		vertical := pts[i].Col == pts[i+1].Col
 		pts[i], pts[i+1] = shifted(pts, i, vertical, cross(pts[i], vertical)+off)
 	}
+	if len(pts) >= 2 {
+		m := len(pts) - 1
+		// A subgraph end keeps its grid attach cell: anchor() puts the
+		// border cell in line with it, and moving it would skew that arm.
+		if !e.src.Point && !e.src.Block {
+			snapBorder(&pts[0], e.sides[0], e.src.DrawX, e.src.DrawY, e.src.DrawWidth, e.src.DrawHeight)
+		}
+		if !e.tgt.Point && !e.tgt.Block {
+			snapBorder(&pts[m], e.sides[1], e.tgt.DrawX, e.tgt.DrawY, e.tgt.DrawWidth, e.tgt.DrawHeight)
+		}
+	}
 	return straighten(pts)
+}
+
+// snapBorder moves an end onto the border cell of the box the side faces,
+// keeping its coordinate along the side. A content-fit box sits inside its
+// grid block, so the grid centre of the attach cell can miss the border.
+func snapBorder(p *Point, side AttachDir, x, y, w, h int) {
+	switch side {
+	case AttachTop:
+		p.Row = y
+	case AttachBottom:
+		p.Row = y + h - 1
+	case AttachLeft:
+		p.Col = x
+	default:
+		p.Col = x + w - 1
+	}
 }
 
 // drawPoints converts a grid path to one draw point per turn. Each end sits

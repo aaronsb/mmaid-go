@@ -6,12 +6,16 @@
 //     that carries its own positions takes layoutPositions instead (ADR-104)
 //  2. countPorts - Edge ends expected per node side
 //  3. computeSizes - Column widths and row heights from node content, word wrapping
-//  4. normalizeSizes - Per-layer normalization, capped at MaxNormalized*
-//  5. expandGapsForSubgraphs - Gap cells sized for the borders that run through them
-//  6. computeDrawCoords - Convert grid to draw coordinates
+//  4. expandGapsForSubgraphs - Gap cells sized for the borders that run through them
+//  5. scaleGapColumns - Share the width left over among the gaps between nodes
+//  6. computeDrawCoords - Convert grid to draw coordinates, each box at its content's size
 //  7. computeSubgraphBounds - Boxes from each subgraph's block of positions
-//  8. adjustForNegativeBounds - Shift everything if subgraph bounds go negative
+//  8. adjustForNegativeBounds, makeRoomForNotes - Shift everything if subgraph
+//     bounds or a note go negative
 //  9. Compute canvas size from max extents
+//
+// GrowForPorts repeats steps 3 to 9 when routing puts more edges on a side
+// than step 2 expected.
 package layout
 
 import (
@@ -30,10 +34,6 @@ const (
 
 	// MaxLabelWidth is the character count before word wrapping.
 	MaxLabelWidth = 20
-	// MaxNormalizedWidth caps per-layer column normalization.
-	MaxNormalizedWidth = 25
-	// MaxNormalizedHeight caps per-layer row normalization.
-	MaxNormalizedHeight = 7
 
 	// SGBorderPad is padding between content and subgraph border.
 	SGBorderPad = 2
@@ -70,7 +70,11 @@ type NodePlacement struct {
 	Block    bool
 	// Point marks a node that occupies one cell and draws nothing, which
 	// edges attach to at the cell itself.
-	Point      bool
+	Point bool
+	// ContentW and ContentH are the node's own label plus padding, the size
+	// its box hugs regardless of how wide its shared columns are.
+	ContentW   int
+	ContentH   int
 	DrawX      int
 	DrawY      int
 	DrawWidth  int
@@ -227,11 +231,33 @@ func ComputeLayout(g *graph.Graph, paddingX, paddingY, maxWidth int) *GridLayout
 	// Step 1b: Count the edge ends each node side expects
 	countPorts(g, layout)
 
+	sizeLayout(g, layout, paddingX, paddingY, maxWidth)
+	return layout
+}
+
+// GrowForPorts sizes the layout again with room for at least counts edge
+// ends on each side of the nodes it names. Nodes keep their grid cells.
+func (l *GridLayout) GrowForPorts(g *graph.Graph, counts map[string][4]int, paddingX, paddingY, maxWidth int) {
+	for id, n := range counts {
+		p := l.Placements[id]
+		if p == nil {
+			continue
+		}
+		for side := range n {
+			p.PortCount[side] = max(p.PortCount[side], n[side])
+		}
+	}
+	l.ColWidths = make(map[int]int)
+	l.RowHeights = make(map[int]int)
+	l.SubgraphBounds = nil
+	l.OffsetX, l.OffsetY = 0, 0
+	sizeLayout(g, l, paddingX, paddingY, maxWidth)
+}
+
+// sizeLayout gives placed nodes their sizes and draw coordinates.
+func sizeLayout(g *graph.Graph, layout *GridLayout, paddingX, paddingY, maxWidth int) {
 	// Step 2: Compute column widths and row heights (with word wrapping)
 	computeSizes(g, layout, paddingX, paddingY)
-
-	// Step 2b: Normalize sizes (per-layer, capped)
-	normalizeSizes(g, layout)
 
 	// Step 3: Expand gaps for subgraph borders and labels
 	expandGapsForSubgraphs(g, layout)
@@ -239,9 +265,9 @@ func ComputeLayout(g *graph.Graph, paddingX, paddingY, maxWidth int) *GridLayout
 	// Step 4: Compute drawing coordinates
 	computeDrawCoords(layout)
 
-	// Step 4b: Scale node columns to fill target width (before subgraph bounds)
+	// Step 4b: Scale gap columns to fill target width (before subgraph bounds)
 	if maxWidth > 0 {
-		scaleNodeColumns(layout, maxWidth)
+		scaleGapColumns(layout, maxWidth)
 		// Recompute draw coords after scaling
 		computeDrawCoords(layout)
 	}
@@ -252,10 +278,11 @@ func ComputeLayout(g *graph.Graph, paddingX, paddingY, maxWidth int) *GridLayout
 	// Step 6: Adjust for negative subgraph bounds
 	adjustForNegativeBounds(layout)
 
+	// Step 6b: Leave room for notes left of the first column
+	makeRoomForNotes(g, layout)
+
 	// Step 7: Compute canvas size
 	computeCanvasSize(layout)
-
-	return layout
 }
 
 // computeCanvasSize sets CanvasWidth/CanvasHeight from placements and subgraph bounds.
@@ -282,10 +309,11 @@ func computeCanvasSize(layout *GridLayout) {
 	layout.CanvasHeight = maxY
 }
 
-// scaleNodeColumns proportionally scales node columns (center column of each
-// node's 3×3 block) to fill targetWidth. Gap columns stay fixed so edges
-// remain correctly attached at node boundaries.
-func scaleNodeColumns(layout *GridLayout, targetWidth int) {
+// scaleGapColumns shares the width left under targetWidth among the gap
+// columns between nodes. Node columns stay at their content width so boxes
+// hug their labels. The gap past the last node takes none: width there
+// would only be blank margin.
+func scaleGapColumns(layout *GridLayout, targetWidth int) {
 	// Compute current canvas width from column widths
 	currentW := 0
 	for _, w := range layout.ColWidths {
@@ -299,13 +327,19 @@ func scaleNodeColumns(layout *GridLayout, targetWidth int) {
 
 	// Identify node columns
 	nodeCols := map[int]bool{}
+	lastNode := 0
 	for _, p := range layout.Placements {
+		// The full 3-column block of a node: box width is their sum, so no
+		// column of it may grow.
+		nodeCols[p.Grid.Col-1] = true
 		nodeCols[p.Grid.Col] = true
+		nodeCols[p.Grid.Col+1] = true
+		lastNode = max(lastNode, p.Grid.Col)
 	}
 
 	var scalable []int
 	for c := range layout.ColWidths {
-		if nodeCols[c] {
+		if !nodeCols[c] && c < lastNode {
 			scalable = append(scalable, c)
 		}
 	}
@@ -316,7 +350,7 @@ func scaleNodeColumns(layout *GridLayout, targetWidth int) {
 	// this the extra columns land somewhere different on every run.
 	slices.Sort(scalable)
 
-	// Distribute slack evenly across node columns
+	// Distribute slack evenly across the gaps
 	n := len(scalable)
 	for i, c := range scalable {
 		share := slack / n
@@ -406,12 +440,14 @@ func computeSizes(
 			contentHeight = 1
 		}
 
-		// Ensure minimum sizes, and a cell per port on the busiest side
-		// (but not for point markers)
+		// Ensure minimum sizes, and room for the busiest side's ports at
+		// their spacing (but not for point markers). Two ports along the
+		// top or bottom get room to keep one of them on the centre.
 		if !isMarker {
-			contentWidth = max(contentWidth, 3, placement.PortCount[Top], placement.PortCount[Bottom])
+			contentWidth = max(contentWidth, 3, portWidth(placement.PortCount[Top]), portWidth(placement.PortCount[Bottom]))
 			contentHeight = max(contentHeight, 3, placement.PortCount[Left], placement.PortCount[Right])
 		}
+		placement.ContentW, placement.ContentH = contentWidth, contentHeight
 
 		col := placement.Grid.Col
 		row := placement.Grid.Row
@@ -599,91 +635,6 @@ func expandGapsForEdgeLabels(g *graph.Graph, layout *GridLayout) {
 	}
 }
 
-// normalizeSizes normalizes node dimensions within the same layer, capped at a maximum.
-// Nodes at the same flow level (same layer) are normalized to the same
-// perpendicular dimension so side-by-side nodes look consistent.
-func normalizeSizes(g *graph.Graph, layout *GridLayout) {
-	direction := g.Direction.Normalized()
-
-	// Group placements by layer
-	layerGroups := make(map[int][]*NodePlacement)
-	for _, p := range layout.Placements {
-		var layerKey int
-		if direction.IsVertical() {
-			layerKey = p.Grid.Row // same row = same layer in TD
-		} else {
-			layerKey = p.Grid.Col // same col = same layer in LR
-		}
-		layerGroups[layerKey] = append(layerGroups[layerKey], p)
-	}
-
-	for _, placements := range layerGroups {
-		if len(placements) < 2 {
-			continue // single node in layer, nothing to normalize
-		}
-
-		if direction.IsVertical() {
-			// TD: normalize column widths within same layer
-			cols := make(map[int]bool)
-			for _, p := range placements {
-				cols[p.Grid.Col] = true
-			}
-			maxW := 0
-			for c := range cols {
-				w := 1
-				if v, ok := layout.ColWidths[c]; ok {
-					w = v
-				}
-				if w > maxW {
-					maxW = w
-				}
-			}
-			target := maxW
-			if target > MaxNormalizedWidth {
-				target = MaxNormalizedWidth
-			}
-			for c := range cols {
-				cur := 1
-				if v, ok := layout.ColWidths[c]; ok {
-					cur = v
-				}
-				if target > cur {
-					layout.ColWidths[c] = target
-				}
-			}
-		} else {
-			// LR: normalize row heights within same layer
-			rows := make(map[int]bool)
-			for _, p := range placements {
-				rows[p.Grid.Row] = true
-			}
-			maxH := 0
-			for r := range rows {
-				h := 1
-				if v, ok := layout.RowHeights[r]; ok {
-					h = v
-				}
-				if h > maxH {
-					maxH = h
-				}
-			}
-			target := maxH
-			if target > MaxNormalizedHeight {
-				target = MaxNormalizedHeight
-			}
-			for r := range rows {
-				cur := 1
-				if v, ok := layout.RowHeights[r]; ok {
-					cur = v
-				}
-				if target > cur {
-					layout.RowHeights[r] = target
-				}
-			}
-		}
-	}
-}
-
 // computeDrawCoords converts grid positions to drawing coordinates.
 func computeDrawCoords(layout *GridLayout) {
 	for _, placement := range layout.Placements {
@@ -704,6 +655,28 @@ func computeDrawCoords(layout *GridLayout) {
 				h += rh
 			} else {
 				h += 1
+			}
+		}
+		// Nodes sharing grid columns share their widths; each box still hugs
+		// its own content, centred in the shared block. The shrink keeps the
+		// block's parity so the centre stays exactly on the grid centre the
+		// edges anchor their stubs to.
+		if !placement.Point && placement.ContentW > 0 {
+			if cw := min(placement.ContentW+2, w); cw < w {
+				if (w-cw)%2 == 1 {
+					cw++
+				}
+				x += (w - cw) / 2
+				w = cw
+			}
+		}
+		if !placement.Point && placement.ContentH > 0 {
+			if ch := min(placement.ContentH+2, h); ch < h {
+				if (h-ch)%2 == 1 {
+					ch++
+				}
+				y += (h - ch) / 2
+				h = ch
 			}
 		}
 		placement.DrawX = x
@@ -743,18 +716,64 @@ func adjustForNegativeBounds(layout *GridLayout) {
 		dy = -minY + 1
 	}
 
-	for _, p := range layout.Placements {
+	layout.shift(dx, dy)
+}
+
+// shift moves everything the layout has drawn coordinates for.
+func (l *GridLayout) shift(dx, dy int) {
+	for _, p := range l.Placements {
 		p.DrawX += dx
 		p.DrawY += dy
 	}
-
-	for i := range layout.SubgraphBounds {
-		layout.SubgraphBounds[i].X += dx
-		layout.SubgraphBounds[i].Y += dy
+	for i := range l.SubgraphBounds {
+		l.SubgraphBounds[i].X += dx
+		l.SubgraphBounds[i].Y += dy
 	}
+	l.OffsetX += dx
+	l.OffsetY += dy
+}
 
-	layout.OffsetX += dx
-	layout.OffsetY += dy
+// ShiftRight moves the layout dx columns right, or left when dx is
+// negative, which leaves or takes back a margin along its left edge.
+func (l *GridLayout) ShiftRight(dx int) {
+	l.shift(dx, 0)
+	l.CanvasWidth += dx
+}
+
+// noteGap is the space between a node and a note beside it.
+const noteGap = 2
+
+// NoteRect returns the box a note is drawn in, beside its target, or false
+// when the target is not placed.
+func (l *GridLayout) NoteRect(note graph.GraphNote) (x, y, w, h int, ok bool) {
+	p := l.Placements[note.Target]
+	if p == nil {
+		return 0, 0, 0, 0, false
+	}
+	lines := strings.Split(note.Text, "\n")
+	for _, line := range lines {
+		w = max(w, textwidth.String(line))
+	}
+	w += 4 // border and padding
+	h = len(lines) + 2
+	if note.Position == "rightof" {
+		x = p.DrawX + p.DrawWidth + noteGap
+	} else {
+		x = p.DrawX - w - noteGap
+	}
+	return x, p.DrawY + (p.DrawHeight-h)/2, w, h, true
+}
+
+// makeRoomForNotes shifts the layout right when a note on the left of its
+// node would start before the first column.
+func makeRoomForNotes(g *graph.Graph, layout *GridLayout) {
+	minX := 0
+	for _, note := range g.Notes {
+		if x, _, _, _, ok := layout.NoteRect(note); ok {
+			minX = min(minX, x)
+		}
+	}
+	layout.shift(-minX, 0)
 }
 
 // gatherAllNodes recursively gathers all node IDs from a subgraph and its children.

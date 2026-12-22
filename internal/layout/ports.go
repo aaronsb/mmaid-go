@@ -143,6 +143,23 @@ func (l *GridLayout) LaneRange(idx int, vertical bool) (lo, hi int) {
 	return -(size / 2), size - 1 - size/2
 }
 
+// PortStep is the distance between neighbouring ports along the top and
+// bottom of a node.
+const PortStep = 2
+
+// PortSpan is the cells n ports take along the top or bottom of a node.
+func PortSpan(n int) int { return PortStep*(n-1) + 1 }
+
+// portWidth is the content width that holds n ports along the top or bottom.
+// Two ports get the width that leaves one of them on the centre, so the edge
+// to a node straight above or below stays straight.
+func portWidth(n int) int {
+	if n == 2 {
+		return PortSpan(3)
+	}
+	return PortSpan(n)
+}
+
 // PortRequest is one edge end on a node side. Other is the other endpoint's
 // centre along the side's axis, in draw cells.
 type PortRequest struct {
@@ -204,16 +221,23 @@ func (l *GridLayout) AssignPortsWith(reqs []PortRequest, placement func(node str
 
 		lo, hi := l.PortRange(p, k.side)
 		n := len(idx)
+		// Along the top and bottom, ports sit two cells apart so their stubs
+		// do not read as a broken border; one apart only when the side is
+		// too short. A row is about twice as tall as a cell is wide, so
+		// rows next to each other already read apart, and keeping them
+		// adjacent leaves the centre row to the edge that can run straight.
+		step := 1
+		if !k.side.Vertical() && hi-lo+1 >= PortSpan(n) {
+			step = PortStep
+		}
 		shift := 0
-		if n <= hi-lo+1 {
-			if -nearest < lo {
-				shift = lo + nearest
-			} else if n-1-nearest > hi {
-				shift = hi - (n - 1 - nearest)
-			}
+		if -nearest*step < lo {
+			shift = lo + nearest*step
+		} else if (n-1-nearest)*step > hi {
+			shift = hi - (n-1-nearest)*step
 		}
 		for i, ri := range idx {
-			off := i - nearest + shift
+			off := (i-nearest)*step + shift
 			if off < lo || off > hi {
 				off = 0
 			}
